@@ -4,7 +4,7 @@ Solve chess puzzles on your KDE Plasma 6 desktop or right from the panel. Start 
 
 [Download Knightly 1.0.3](demo/local.knightly.plasmoid) · [Watch the demo](demo/Knightly.mp4)
 
-<img src="demo/preview.png" width="400" alt="Knightly showing the legal moves for the white bishop on a2">
+<img src="demo/preview.gif" width="400" alt="White plays Be6+, Black replies Kd8, and White solves the puzzle with Qf8#">
 
 ## Installation
 
