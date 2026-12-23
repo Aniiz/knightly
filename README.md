@@ -1,5 +1,7 @@
 # Knightly
 
+[![Tests](https://github.com/Aniiz/knightly/actions/workflows/tests.yml/badge.svg)](https://github.com/Aniiz/knightly/actions/workflows/tests.yml) [![License MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Solve chess puzzles on your KDE Plasma 6 desktop or right from the panel. Start with the built-in offline puzzle, then try the daily puzzle or a random challenge from Lichess. No account required.
 
 [Download Knightly 1.0.3](demo/local.knightly.plasmoid) · [Watch the demo](demo/Knightly.mp4)
@@ -43,6 +45,10 @@ kpackagetool6 --type Plasma/Applet --remove local.knightly
 rm -f "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/apps/local.knightly.svg"
 kbuildsycoca6 --noincremental
 ```
+
+## Contributing
+
+[Report a bug or suggest a feature](https://github.com/Aniiz/knightly/issues/new/choose). See the [contribution guide](CONTRIBUTING.md) for setup, tests and pull requests. Please follow our [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Development
 

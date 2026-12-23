@@ -1,0 +1,33 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    container: archlinux:base
+    timeout-minutes: 20
+    steps:
+      - name: Install Qt and Plasma dependencies
+        run: pacman -Syu --noconfirm --needed git python qt6-declarative qt6-svg kirigami libplasma
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check QML
+        run: /usr/lib/qt6/bin/qmllint contents/ui/*.qml
+      - name: Run offline tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QT_QUICK_BACKEND: software
+        run: /usr/lib/qt6/bin/qmltestrunner -input tests
+      - name: Build and verify the widget archive
+        run: |
+          python3 package.py
+          python3 -m zipfile -t demo/local.knightly.plasmoid
