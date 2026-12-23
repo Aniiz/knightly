@@ -1,0 +1,7 @@
+/chess-widget
+/.idea/
+/.vscode/
+*.qmlc
+*.jsc
+*.qmlproject.user*
+*~
