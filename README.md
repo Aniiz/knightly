@@ -2,9 +2,9 @@
 
 [![Tests](https://github.com/Aniiz/knightly/actions/workflows/tests.yml/badge.svg)](https://github.com/Aniiz/knightly/actions/workflows/tests.yml) [![License MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Solve chess puzzles on your KDE Plasma 6 desktop or right from the panel. Start with the built-in offline puzzle, then try the daily puzzle or a random challenge from Lichess. No account required.
+Solve chess puzzles on your KDE Plasma 6 desktop or right from the panel. Play the built-in offline collection, the daily puzzle or a random challenge from Lichess. No account required.
 
-[Download Knightly 1.0.3](demo/local.knightly.plasmoid) · [Watch the demo](demo/Knightly.mp4)
+[Download Knightly 1.1.0](demo/local.knightly.plasmoid) · [Watch the 1.0.3 demo](demo/Knightly.mp4)
 
 <img src="demo/preview.gif" width="400" alt="White plays Be6+, Black replies Kd8, and White solves the puzzle with Qf8#">
 
@@ -22,19 +22,41 @@ cd knightly
 
 The script installs or updates the bundled package, adds the icon to your local hicolor theme and refreshes the KDE cache. If Plasma still shows an older version, log out and back in.
 
-Knightly requires KDE Plasma 6 with Qt Quick, Qt SVG and Kirigami. The installer also uses `kpackagetool6` and `kbuildsycoca6`.
+Knightly requires KDE Plasma 6 with Qt Quick, Qt SVG, Kirigami, KCMUtils and KQuickControls. The installer also uses `kpackagetool6` and `kbuildsycoca6`.
 
 ## How to play
 
+See the [1.1.0 changelog](CHANGELOG.md) for new features. The video and preview show the earlier 1.0.3 interface.
+
 1. Click a piece to see its legal moves. Dots mark empty squares and rings mark captures. Click the piece again to deselect it.
-2. Click the destination square. If you miss the solution, try again. After a correct move, Knightly plays the opponent’s reply automatically.
+2. Click the destination square, or drag the piece there. If you miss the solution, try again. After a correct move, Knightly plays the opponent’s reply automatically.
 3. For pawn promotions, choose a queen, rook, bishop or knight. Cancel to return to the previous position.
 
 A coral glow marks a king in check. A red **#** marks checkmate. The status below the board also describes the position.
 
-The opening puzzle [00sHx](https://lichess.org/training/00sHx) works offline. Use the calendar or shuffle button for a daily or random puzzle. Hover over either icon to see its label. If a request fails, the current position stays on the board. Click the same button to retry. If Lichess reports a rate limit, wait a minute first.
+The opening puzzle [00sHx](https://lichess.org/training/00sHx) and 72 others work offline. **Offline** picks one of them, while **Daily** and **Random** ask Lichess. In a narrow widget these buttons show only icons. Hover over an icon to see its label. If a request fails, the current position stays on the board. Click the same button to retry. If Lichess reports a rate limit, wait a minute first.
 
-Each widget keeps its own game in memory. Closing the panel popup preserves your position. Removing the widget or restarting Plasma ends the game.
+The buttons at the bottom right offer more help.
+
+- **Hint** highlights the piece to move without showing its destination.
+- **Filter** limits the offline puzzles by rating, theme or both. It does not affect Daily or Random.
+- **History** lists the last 50 puzzles you played. Click one to play it again from the start.
+
+### Statistics
+
+The bottom row shows **Started**, **Solved** and **Streak**. When space is limited, the chart button shows solved sessions over started sessions. For example, **7 / 10** means you solved seven of ten attempts. At the smallest widths, only the chart icon appears. Click it for all three values or hover for a summary.
+
+- **Started** increases on the first legal move, even if the answer is wrong. Retrying a move in the same puzzle keeps the count unchanged.
+- **Solved** increases once when you finish a puzzle. Replaying a puzzle from History starts a new attempt on the first legal move.
+- **Streak** counts consecutive local calendar days with at least one solve. Solving several puzzles on one day counts as one day. After a missed day, the next solve starts a new streak of one.
+
+History keeps the latest attempt for each of up to 50 distinct puzzles. Older attempts still count toward the totals.
+
+### Settings and storage
+
+To change the board colors, open the widget’s settings. The same page restores the original palette.
+
+Each widget keeps its own totals, history and colors, which survive a Plasma restart. The current position stays in memory only. Closing the panel popup preserves it, but removing the widget or restarting Plasma ends the game.
 
 ## Uninstall
 
@@ -52,7 +74,7 @@ kbuildsycoca6 --noincremental
 
 ## Development
 
-Each widget instance has a `PuzzleController` in `main.qml`. `PuzzleView` lays out the board and controls. `Board` maps clicks to squares. `Chess.js` uses chess.js to apply UCI moves. `Lichess.js` reconstructs the position from PGN, checks the FEN when available and validates the solution before replacing the current game.
+Each widget instance has a `PuzzleController` in `main.qml`. `PuzzleView` lays out the board and controls, including `PuzzleHistory`, `PuzzleFilters` and `PuzzleStats`. `LichessClient` handles requests and timeouts. `Board` maps clicks to squares. `Chess.js` uses chess.js to apply UCI moves. `Lichess.js` reconstructs the position from PGN, checks the FEN when available and validates the solution before replacing the current game. `OfflinePuzzles.js` holds the offline collection. `Puzzles.js` validates and filters puzzles. `Progress.js` updates the totals, streak and history, which are saved with the colors through `contents/config/main.xml`.
 
 Run these commands from the repository root with Qt 6 and Python 3. Adjust the Qt paths for your distribution.
 
@@ -68,4 +90,4 @@ The tests use local fixtures. Rebuild the package before installing your changes
 
 - [Aniiz](https://github.com/Aniiz) created Knightly’s original code and SVG artwork, available under the [MIT license](LICENSE).
 - [chess.js 1.0.0](https://github.com/jhlywa/chess.js) by Jeff Hlywa is distributed under [BSD-2-Clause](contents/ui/vendor/chess.LICENSE) and transpiled to ES2018 with esbuild for Qt.
-- The offline puzzle comes from the [Lichess puzzle database](https://database.lichess.org/#puzzles). Online puzzles use the [Lichess API](https://lichess.org/api). Knightly is an independent project.
+- The offline puzzles come from the [Lichess puzzle database](https://database.lichess.org/#puzzles), released under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Online puzzles use the [Lichess API](https://lichess.org/api). Knightly is an independent project.

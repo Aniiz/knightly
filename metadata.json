@@ -7,7 +7,7 @@
         "Icon": "local.knightly",
         "Description": "Solve chess puzzles on your desktop or panel",
         "Id": "local.knightly",
-        "Version": "1.0.3"
+        "Version": "1.1.0"
     },
     "X-Plasma-API-Minimum-Version": "6.0"
 }

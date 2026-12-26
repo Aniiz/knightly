@@ -1,12 +1,18 @@
 import QtQuick
 import "Chess.js" as Chess
-import "Lichess.js" as Lichess
+import "Progress.js" as Progress
+import "Puzzles.js" as Puzzles
+import "OfflinePuzzles.js" as OfflinePuzzles
 
 QtObject {
     id: puzzle
 
     required property string startFen
     required property list<string> solution
+
+    property string puzzleId
+    property int rating: 0
+    property var themes: []
 
     property string currentFen: startFen
     property string displayedFen: startFen
@@ -15,23 +21,40 @@ QtObject {
     property string selectedSquare
     property string opponentMove
     property string rejectedSquare
+    property string hintSquare
     property bool retry: false
     property bool solved: false
     property bool checkmate: false
     readonly property bool canPlay: !solved && !moveDelay.running && !promotion
-    readonly property bool loading: pendingRequest !== null
+    readonly property bool loading: client.pendingRequest !== null
     property string requestedMode
     property string loadError
-    property var pendingRequest: null
+    readonly property LichessClient client: LichessClient {
+        onLoaded: record => puzzle.startPuzzle(record)
+        onFailed: message => puzzle.loadError = message
+    }
+
+    property var offlinePuzzles: OfflinePuzzles.bundled
+    property int minRating: 0
+    property int maxRating: 0
+    property string theme
+    readonly property bool filtered: minRating > 0 || maxRating > 0 || theme !== ""
+
+    // The widget stores this JSON in its settings.
+    property string progressData
+    readonly property var progress: Progress.parse(progressData)
+    property date today: now()
+    readonly property int streak: Progress.currentStreak(progress, today)
+    property bool sessionStarted: false
+    property bool sessionSolved: false
 
     signal puzzleChanged()
 
-    readonly property Timer requestTimeout: Timer {
-        interval: 10000
-        onTriggered: {
-            puzzle.loadError = qsTr("Lichess timed out.")
-            puzzle.cancelRequest()
-        }
+    readonly property Timer clock: Timer {
+        interval: 60000
+        repeat: true
+        running: true
+        onTriggered: puzzle.today = puzzle.now()
     }
 
     readonly property Timer moveDelay: Timer {
@@ -47,17 +70,102 @@ QtObject {
         }
     }
 
-    Component.onDestruction: cancelRequest()
-
-    function createRequest() {
-        return new XMLHttpRequest()
+    // Marking the wrong square is brief feedback.
+    readonly property Timer rejectionDelay: Timer {
+        interval: puzzle.moveDelay.interval
+        onTriggered: puzzle.rejectedSquare = ""
     }
 
-    function cancelRequest() {
-        const request = pendingRequest
-        pendingRequest = null
-        if (request)
-            request.abort()
+    function now() {
+        return new Date()
+    }
+
+    function startPuzzle(record: var) {
+        moveDelay.stop()
+        puzzleId = record.id
+        rating = record.rating || 0
+        themes = record.themes || []
+        startFen = record.startFen
+        solution = record.solution
+        currentFen = record.startFen
+        displayedFen = record.startFen
+        solutionIndex = 0
+        opponentMove = record.lastMove
+        rejectedSquare = ""
+        hintSquare = ""
+        retry = false
+        solved = false
+        checkmate = false
+        selectedSquare = ""
+        promotion = ""
+        sessionStarted = false
+        sessionSolved = false
+        puzzleChanged()
+    }
+
+    function loadOffline() {
+        if (loading)
+            return
+        requestedMode = "offline"
+        const record = Puzzles.pick(offlinePuzzles, { minRating, maxRating, theme }, puzzleId)
+        loadError = record ? "" : qsTr("No offline puzzle matches. Clear the filters to see them all.")
+        if (record)
+            startPuzzle(record)
+    }
+
+    function setFilters(minimum: int, maximum: int, name: string) {
+        minRating = minimum
+        maxRating = maximum
+        theme = name
+        if (requestedMode === "offline")
+            loadError = ""
+    }
+
+    function openHistory(index: int): bool {
+        try {
+            const record = Puzzles.validate(progress.history[index])
+            client.cancel()
+            requestedMode = ""
+            loadError = ""
+            startPuzzle(record)
+            return true
+        } catch (error) {
+            console.warn("Knightly history", String(error))
+            requestedMode = ""
+            loadError = qsTr("This saved puzzle cannot be opened.")
+            return false
+        }
+    }
+
+    function showHint() {
+        if (!canPlay || solutionIndex >= solution.length)
+            return
+        // The selection color would cover the hint on the same square.
+        selectedSquare = ""
+        hintSquare = solution[solutionIndex].slice(0, 2)
+    }
+
+    // The first legal move starts a session. Opening a puzzle alone does not.
+    function recordStart() {
+        if (sessionStarted)
+            return
+        sessionStarted = true
+        const next = Progress.parse(progressData)
+        Progress.recordStart(next, {
+            id: puzzleId, startFen: startFen, lastMove: opponentMove, solution: Array.from(solution),
+            rating: rating, themes: themes
+        }, now())
+        progressData = JSON.stringify(next)
+    }
+
+    function recordSolve() {
+        if (sessionSolved)
+            return
+        sessionSolved = true
+        today = now()
+        const next = Progress.parse(progressData)
+        Progress.recordSolve(next, puzzleId, today)
+        progressData = JSON.stringify(next)
     }
 
     function loadPuzzle(mode: string) {
@@ -65,54 +173,8 @@ QtObject {
             return
 
         requestedMode = mode
-        const failureMessage = mode === "daily" ? qsTr("Could not load the daily puzzle.")
-            : qsTr("Could not load a random puzzle.")
         loadError = ""
-        const request = createRequest()
-        pendingRequest = request
-        request.onreadystatechange = function() {
-            if (puzzle.pendingRequest !== request || request.readyState !== XMLHttpRequest.DONE)
-                return
-
-            puzzle.requestTimeout.stop()
-            try {
-                if (request.status !== 200)
-                    throw new Error("Unexpected HTTP status")
-
-                const nextPuzzle = Lichess.normalizePuzzle(JSON.parse(request.responseText))
-                puzzle.moveDelay.stop()
-                puzzle.startFen = nextPuzzle.startFen
-                puzzle.solution = nextPuzzle.solution
-                puzzle.currentFen = nextPuzzle.startFen
-                puzzle.displayedFen = nextPuzzle.startFen
-                puzzle.solutionIndex = 0
-                puzzle.opponentMove = nextPuzzle.lastMove
-                puzzle.rejectedSquare = ""
-                puzzle.retry = false
-                puzzle.solved = false
-                puzzle.checkmate = false
-                puzzle.selectedSquare = ""
-                puzzle.promotion = ""
-                puzzle.puzzleChanged()
-            } catch (error) {
-                console.warn("Knightly", mode, request.status, String(error))
-                puzzle.loadError = request.status === 0 ? qsTr("No connection to Lichess.")
-                    : request.status === 429 ? qsTr("Lichess rate limit. Wait a minute.")
-                    : request.status === 200 ? qsTr("Invalid or unsupported puzzle.")
-                    : qsTr("Lichess error (HTTP %1).").arg(request.status)
-            }
-            puzzle.pendingRequest = null
-        }
-        try {
-            request.open("GET", "https://lichess.org/api/puzzle/" + mode)
-            request.setRequestHeader("Accept", "application/json")
-            requestTimeout.start()
-            request.send()
-        } catch (error) {
-            requestTimeout.stop()
-            loadError = failureMessage
-            cancelRequest()
-        }
+        client.load(mode)
     }
 
     function play(move: string) {
@@ -137,20 +199,27 @@ QtObject {
             return
 
         const result = Chess.tryMove(currentFen, uci)
+        // An illegal move is not an answer, so the piece just goes back.
+        if (!result.legal)
+            return
+
+        recordStart()
         const lastMove = solutionIndex === solution.length - 1
-        retry = !result.legal || (uci !== solution[solutionIndex] && !(lastMove && result.checkmate))
+        retry = uci !== solution[solutionIndex] && !(lastMove && result.checkmate)
         rejectedSquare = retry ? uci.slice(2, 4) : ""
         if (retry) {
-            if (result.legal) {
-                moveDelay.start()
-                displayedFen = result.fen
-            }
+            rejectionDelay.restart()
+            moveDelay.start()
+            displayedFen = result.fen
             return
         }
 
+        hintSquare = ""
         currentFen = result.fen
         solutionIndex++
         solved = lastMove
+        if (solved)
+            recordSolve()
         checkmate = result.checkmate
         if (!solved)
             moveDelay.start()

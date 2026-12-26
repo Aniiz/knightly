@@ -6,17 +6,27 @@ import QtQuick.Controls.impl as ControlsImpl
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
+import "OfflinePuzzles.js" as OfflinePuzzles
 
 PlasmoidItem {
     id: root
 
+    // Plasma creates these keys dynamically from contents/config/main.xml.
+    readonly property var settings: Plasmoid.configuration
+
     PuzzleController {
         id: session
 
-        // Lichess puzzle 00sHx after e8d7.
-        opponentMove: "e8d7"
-        startFen: "q5nr/1ppknQpp/3p4/1P2p3/4P3/B1PP1b2/B5PP/5K2 w - - 1 18"
-        solution: ["a2e6", "d7d8", "f7f8"]
+        readonly property var first: OfflinePuzzles.bundled[0]
+
+        puzzleId: first.id
+        rating: first.rating
+        themes: first.themes
+        opponentMove: first.lastMove
+        startFen: first.startFen
+        solution: first.solution
+        progressData: root.settings.progress
+        onProgressDataChanged: root.settings.progress = progressData
     }
 
     preferredRepresentation: Plasmoid.formFactor === PlasmaCore.Types.Planar
@@ -35,5 +45,7 @@ PlasmoidItem {
 
     fullRepresentation: PuzzleView {
         puzzle: session
+        lightSquare: root.settings.lightSquare
+        darkSquare: root.settings.darkSquare
     }
 }

@@ -7,10 +7,10 @@
 Fork the repository, clone your fork and create a branch from the latest `main`. On Arch Linux, install the same dependencies used by CI.
 
 ```sh
-sudo pacman -Syu --needed git python qt6-declarative qt6-svg kirigami libplasma
+sudo pacman -Syu --needed git python qt6-declarative qt6-svg kirigami libplasma kcmutils kdeclarative
 ```
 
-On other distributions, install Qt 6 with Qt Quick, Qt Test, SVG and the QML tools, plus Kirigami and Plasma 6 QML modules. Adjust the Qt binary paths below as needed.
+On other distributions, install Qt 6 with Qt Quick, Qt Test, SVG and the QML tools, plus the Kirigami, KCMUtils, KQuickControls and Plasma 6 QML modules. Adjust the Qt binary paths below as needed.
 
 ## Verify your change
 
@@ -25,7 +25,7 @@ python3 -m zipfile -t demo/local.knightly.plasmoid
 
 Add a regression test for a bug or cover the new behavior in the relevant `tests/tst_*.qml` file. Use local fixtures for Lichess responses so tests work offline. To run one suite, replace `tests` after `-input` with a path such as `tests/tst_PuzzleController.qml`.
 
-For interface changes, try the rebuilt package on a Plasma 6 desktop and in the panel. Play the offline puzzle, close and reopen the popup mid-game and check that the position survives. Include screenshots and mention any checks you could not run.
+For interface changes, try the rebuilt package on a Plasma 6 desktop and in the panel. Play the offline puzzle, close and reopen the popup mid-game and check that the position survives. Resize the widget from wide to narrow. Check that the full statistics line changes to a solved/started ratio and then to a chart icon. Open the chart button and compare all three values with the wide view. Include screenshots and mention any checks you could not run.
 
 ## Submit a pull request
 

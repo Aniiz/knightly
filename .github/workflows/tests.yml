@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Install Qt and Plasma dependencies
-        run: pacman -Syu --noconfirm --needed git python qt6-declarative qt6-svg kirigami libplasma
+        run: pacman -Syu --noconfirm --needed git python qt6-declarative qt6-svg kirigami libplasma kcmutils kdeclarative
       - uses: actions/checkout@v4
         with:
           persist-credentials: false

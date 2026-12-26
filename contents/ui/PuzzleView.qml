@@ -8,6 +8,10 @@ import org.kde.kirigami as Kirigami
 ColumnLayout {
     id: view
     required property PuzzleController puzzle
+    property color lightSquare: "#f3e2c6"
+    property color darkSquare: "#b88865"
+    property bool showHistory: false
+    property bool showFilters: false
 
     Layout.preferredWidth: 22 * Kirigami.Units.gridUnit
     Layout.preferredHeight: 26 * Kirigami.Units.gridUnit
@@ -17,6 +21,10 @@ ColumnLayout {
     Board {
         id: board
         objectName: "board"
+        visible: !view.showHistory
+        lightSquare: view.lightSquare
+        darkSquare: view.darkSquare
+        hintSquare: view.puzzle.hintSquare
         Layout.leftMargin: Kirigami.Units.smallSpacing * 2
         Layout.rightMargin: Layout.leftMargin
         opponentMove: view.puzzle.opponentMove
@@ -38,11 +46,24 @@ ColumnLayout {
             if (fromSquare)
                 view.puzzle.play(fromSquare + coordinate)
         }
+        onPieceDropped: (from, to) => {
+            view.puzzle.selectedSquare = ""
+            view.puzzle.play(from + to)
+        }
+    }
+
+    PuzzleHistory {
+        puzzle: view.puzzle
+        visible: view.showHistory
+        Layout.fillWidth: true
+        Layout.fillHeight: true
+        onOpened: view.showHistory = false
     }
 
     Controls.Label {
         Layout.alignment: Qt.AlignHCenter
         objectName: "feedback"
+        visible: !view.showHistory
         // Keep the label in the layout so feedback never shifts the board.
         font.bold: true
         text: view.puzzle.promotion ? qsTr("Promote to…")
@@ -95,7 +116,7 @@ ColumnLayout {
         enabled: !view.puzzle.loading
 
         Repeater {
-            model: ["daily", "next"]
+            model: ["daily", "next", "offline"]
             delegate: Controls.Button {
                 required property string modelData
                 readonly property bool activeMode: view.puzzle.requestedMode === modelData
@@ -103,12 +124,71 @@ ColumnLayout {
                 display: actions.width < 20 * Kirigami.Units.gridUnit ? Controls.AbstractButton.IconOnly : Controls.AbstractButton.TextBesideIcon
                 Controls.ToolTip.visible: hovered && display === Controls.AbstractButton.IconOnly
                 Controls.ToolTip.text: text
-                icon.name: modelData === "daily" ? "view-calendar-day" : "media-playlist-shuffle"
+                icon.name: modelData === "daily" ? "view-calendar-day"
+                    : modelData === "next" ? "media-playlist-shuffle" : "folder-games"
                 text: activeMode && view.puzzle.loading ? qsTr("Loading…")
-                    : activeMode && view.puzzle.loadError ? qsTr("Retry")
-                    : modelData === "daily" ? qsTr("Daily puzzle") : qsTr("Random")
-                onClicked: view.puzzle.loadPuzzle(modelData)
+                    : modelData !== "offline" && activeMode && view.puzzle.loadError ? qsTr("Retry")
+                    : modelData === "daily" ? qsTr("Daily") : modelData === "next" ? qsTr("Random") : qsTr("Offline")
+                objectName: "load-" + modelData
+                onClicked: {
+                    view.showHistory = false
+                    if (modelData === "offline")
+                        view.puzzle.loadOffline()
+                    else
+                        view.puzzle.loadPuzzle(modelData)
+                }
             }
+        }
+    }
+
+    PuzzleFilters {
+        puzzle: view.puzzle
+        visible: view.showFilters && !view.puzzle.promotion
+        Layout.fillWidth: true
+    }
+
+    RowLayout {
+        visible: !view.puzzle.promotion
+        Layout.fillWidth: true
+        Layout.leftMargin: Kirigami.Units.smallSpacing * 2
+        Layout.rightMargin: Layout.leftMargin
+        Layout.bottomMargin: Kirigami.Units.smallSpacing
+
+        PuzzleStats {
+            puzzle: view.puzzle
+            Layout.fillWidth: true
+        }
+
+        Controls.ToolButton {
+            objectName: "hint"
+            icon.name: "help-hint"
+            enabled: view.puzzle.canPlay && !view.showHistory
+            Accessible.name: qsTr("Hint")
+            Controls.ToolTip.visible: hovered
+            Controls.ToolTip.text: Accessible.name
+            onClicked: view.puzzle.showHint()
+        }
+
+        Controls.ToolButton {
+            objectName: "showFilters"
+            icon.name: "view-filter"
+            checkable: true
+            checked: view.showFilters
+            Accessible.name: qsTr("Filter offline puzzles")
+            Controls.ToolTip.visible: hovered
+            Controls.ToolTip.text: Accessible.name
+            onToggled: view.showFilters = checked
+        }
+
+        Controls.ToolButton {
+            objectName: "showHistory"
+            icon.name: "view-history"
+            checkable: true
+            checked: view.showHistory
+            Accessible.name: qsTr("History")
+            Controls.ToolTip.visible: hovered
+            Controls.ToolTip.text: Accessible.name
+            onToggled: view.showHistory = checked
         }
     }
 
