@@ -51,6 +51,31 @@ TestCase {
         return puzzle.streak
     }
 
+    function test_independentWidgetProgress() {
+        const panel = createTemporaryObject(controller, this)
+        const desktop = createTemporaryObject(controller, this)
+        solveOn(panel, new Date(2026, 0, 29, 12))
+        solveOn(panel, new Date(2026, 0, 30, 12))
+        compare(desktop.progress.started, 0)
+        compare(desktop.progress.history.length, 0)
+        compare(desktop.streak, 0)
+
+        const savedPanel = panel.progressData
+        desktop.attempt("a2e6")
+        compare(panel.progressData, savedPanel)
+
+        const panelCopy = createTemporaryObject(controller, this, { progressData: savedPanel })
+        const desktopCopy = createTemporaryObject(controller, this, { progressData: desktop.progressData })
+        compare(panelCopy.progress.started, 2)
+        compare(panelCopy.progress.solved, 2)
+        compare(panelCopy.streak, 2)
+        compare(panelCopy.progress.history[0].id, "second")
+        compare(desktopCopy.progress.started, 1)
+        compare(desktopCopy.progress.solved, 0)
+        compare(desktopCopy.streak, 0)
+        compare(desktopCopy.progress.history[0].id, "first")
+    }
+
     function test_streak() {
         const puzzle = createTemporaryObject(controller, this)
         compare(puzzle.streak, 0)

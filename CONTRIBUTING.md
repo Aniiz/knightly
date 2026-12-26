@@ -7,7 +7,7 @@
 Fork the repository, clone your fork and create a branch from the latest `main`. On Arch Linux, install the same dependencies used by CI.
 
 ```sh
-sudo pacman -Syu --needed git python qt6-declarative qt6-svg kirigami libplasma kcmutils kdeclarative
+sudo pacman -Syu --needed git python qt6-declarative qt6-svg kirigami libplasma kpackage kcmutils kdeclarative
 ```
 
 On other distributions, install Qt 6 with Qt Quick, Qt Test, SVG and the QML tools, plus the Kirigami, KCMUtils, KQuickControls and Plasma 6 QML modules. Adjust the Qt binary paths below as needed.
@@ -19,9 +19,12 @@ From the project root, run the checks used by GitHub Actions.
 ```sh
 /usr/lib/qt6/bin/qmllint contents/ui/*.qml
 QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software /usr/lib/qt6/bin/qmltestrunner -input tests
+python3 tests/check_release.py
 python3 package.py
 python3 -m zipfile -t demo/local.knightly.plasmoid
 ```
+
+The release check requires Git history, release tags and `kpackagetool6`. It compares each of the last two tagged downloads with its own source files and version, then installs the older package and upgrades it in a temporary profile. On a `vX.Y.Z` tag push, the pushed tag is the target. On branches and pull requests, the check uses the latest stable tag reachable from the current commit. The next step builds the development archive separately.
 
 Add a regression test for a bug or cover the new behavior in the relevant `tests/tst_*.qml` file. Use local fixtures for Lichess responses so tests work offline. To run one suite, replace `tests` after `-input` with a path such as `tests/tst_PuzzleController.qml`.
 

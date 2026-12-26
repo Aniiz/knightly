@@ -3,6 +3,7 @@ name: Tests
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -16,10 +17,11 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Install Qt and Plasma dependencies
-        run: pacman -Syu --noconfirm --needed git python qt6-declarative qt6-svg kirigami libplasma kcmutils kdeclarative
+        run: pacman -Syu --noconfirm --needed git python qt6-declarative qt6-svg kirigami libplasma kpackage kcmutils kdeclarative
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Check QML
         run: /usr/lib/qt6/bin/qmllint contents/ui/*.qml
       - name: Run offline tests
@@ -27,7 +29,9 @@ jobs:
           QT_QPA_PLATFORM: offscreen
           QT_QUICK_BACKEND: software
         run: /usr/lib/qt6/bin/qmltestrunner -input tests
-      - name: Build and verify the widget archive
+      - name: Verify release package and upgrade
+        run: python3 tests/check_release.py
+      - name: Build and verify the development archive
         run: |
           python3 package.py
           python3 -m zipfile -t demo/local.knightly.plasmoid
