@@ -4,9 +4,9 @@
 
 Solve chess puzzles on your KDE Plasma 6 desktop or right from the panel. Play the built-in offline collection, the daily puzzle or a random challenge from Lichess. No account required.
 
-[Download Knightly 1.1.0](demo/local.knightly.plasmoid) · [Watch the 1.0.3 demo](demo/Knightly.mp4)
+[Download Knightly 1.1.0](demo/local.knightly.plasmoid) · [Watch the 1.1.0 demo](demo/Knightly.mp4)
 
-<img src="demo/preview.gif" width="400" alt="White plays Be6+, Black replies Kd8, and White solves the puzzle with Qf8#">
+<img src="demo/preview.gif" width="400" alt="A hint highlights a2, White drags the bishop to e6+, Black replies Kd8, and White solves the puzzle with Qf8#">
 
 ## Installation
 
@@ -26,7 +26,7 @@ Knightly requires KDE Plasma 6 with Qt Quick, Qt SVG, Kirigami, KCMUtils and KQu
 
 ## How to play
 
-See the [1.1.0 changelog](CHANGELOG.md) for new features. The video and preview show the earlier 1.0.3 interface.
+See the [1.1.0 changelog](CHANGELOG.md) for new features. The demo shows how to use a hint and drag the bishop to start a mate in two.
 
 1. Click a piece to see its legal moves. Dots mark empty squares and rings mark captures. Click the piece again to deselect it.
 2. Click the destination square, or drag the piece there. If you miss the solution, try again. After a correct move, Knightly plays the opponent’s reply automatically.
