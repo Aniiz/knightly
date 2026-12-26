@@ -82,4 +82,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (Exception, SystemExit) as error:
+        if os.getenv("GITHUB_ACTIONS"):
+            print(f"::error::{str(error).splitlines()[0]}")
+        raise
